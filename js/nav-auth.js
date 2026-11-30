@@ -14,6 +14,9 @@
     const href = isAdmin ? "admin.html" : "dashboard.html";
     const label = isAdmin ? "Panel admin" : "Dashboard";
 
+    // Sudah login: link "Daftar" di menu HP tidak diperlukan.
+    document.querySelectorAll(".nav a.nav-reg").forEach(a => a.remove());
+
     const btn = document.getElementById("acctBtn");
     if (btn) { btn.href = href; btn.textContent = label; }
 
