@@ -21,6 +21,7 @@
   <nav class="nav" id="nav" aria-label="Utama">
     <a href="index.html#fitur">Fitur</a><a href="store.html">Store</a><a href="index.html#join">Cara join</a><a href="index.html#komunitas">Komunitas</a>
     <a href="login.html">Masuk</a>
+    <a href="register.html" class="nav-reg">Daftar</a>
   </nav>
   <button class="btn icon-btn" id="themeBtn" aria-label="Ganti tema"></button>
   <a class="btn btn-gold" id="acctBtn" href="register.html">Daftar</a>
@@ -77,5 +78,6 @@ $("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;document.q
  ALL.length?render():($("grid").innerHTML='<p class="empty">Belum ada produk yang dijual.</p>',$("count").textContent="")}
  catch(e){$("grid").innerHTML='<p class="empty">Produk gagal dimuat. Muat ulang halaman, atau hubungi admin lewat WhatsApp.</p>'}})();
 </script>
+<script src="js/nav-auth.js"></script>
 <script src="js/atmosphere-effects.js"></script>
 </body></html>
