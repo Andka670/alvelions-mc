@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (profile && profile.role === "admin") {
                     window.location.replace("admin.html");
                 } else {
-                    window.location.replace("dashboard.html");
+                    window.location.replace(getSafeNext() || "dashboard.html");
                 }
             }
         } else {
