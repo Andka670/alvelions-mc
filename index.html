@@ -222,16 +222,9 @@ document.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>openDlg(...INF
   }catch(e){body.innerHTML='<p class="empty">Produk gagal dimuat. Muat ulang halaman, atau hubungi admin lewat WhatsApp.</p>'}
 })();
 
-/* Tombol akun: ke dashboard/admin bila sudah login */
-(async()=>{
-  try{
-    const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;
-    const {data:p}=await supabaseClient.from("users_profile").select("role").eq("id",session.user.id).maybeSingle();
-    const a=$("acctBtn");a.href=p&&p.role==="admin"?"admin.html":"dashboard.html";a.textContent=p&&p.role==="admin"?"Panel admin":"Dashboard";
-    const m=document.querySelector('.nav a[href="login.html"]');if(m){m.href=a.href;m.textContent=a.textContent}
-  }catch(e){}
-})();
+
 </script>
+<script src="js/nav-auth.js"></script>
 <script src="js/atmosphere-effects.js"></script>
 </body>
 </html>
