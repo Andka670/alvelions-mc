@@ -1,3 +1,18 @@
+/* Tujuan redirect setelah login (mis. ?next=checkout.html?add=ID).
+   Hanya halaman internal yang diizinkan agar tidak jadi open redirect. */
+function getSafeNext() {
+    const next = new URLSearchParams(location.search).get("next") || "";
+    return /^(checkout|store)\.html(\?[\w=&%.\-]*)?$/.test(next) ? next : null;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const next = getSafeNext();
+    if (!next) return;
+    document.querySelectorAll('a[href="login.html"], a[href="register.html"]').forEach(a => {
+        a.href = a.getAttribute("href") + "?next=" + encodeURIComponent(next);
+    });
+});
+
 async function register() {
     const username = document.getElementById("username").value.trim();
     const email = document.getElementById("email").value.trim();
@@ -50,7 +65,8 @@ async function register() {
     
     // Memberikan jeda 1.5 detik agar user sempat membaca pesan sukses
     setTimeout(() => {
-        window.location.href = "login.html";
+        const next = getSafeNext();
+        window.location.href = "login.html" + (next ? "?next=" + encodeURIComponent(next) : "");
     }, 1500); 
 }
 
@@ -91,12 +107,19 @@ async function login() {
             if (profile && profile.role === "admin") {
                 window.location.replace("admin.html");
             } else {
-                window.location.replace("dashboard.html");
+                window.location.replace(getSafeNext() || "dashboard.html");
             }
         }
     } catch (error) {
         console.error(error);
         messageElement.style.color = "#ef4444"; // warna merah error
-        messageElement.innerText = error.message || "Terjadi kesalahan saat login.";
+        const msg = String(error.message || "");
+        if (error.code === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
+            messageElement.innerText = "Email atau password Anda salah.";
+        } else if (/email not confirmed/i.test(msg)) {
+            messageElement.innerText = "Email belum diverifikasi. Cek inbox email Anda.";
+        } else {
+            messageElement.innerText = msg || "Terjadi kesalahan saat login.";
+        }
     }
 }
