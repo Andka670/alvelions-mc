@@ -46,7 +46,7 @@
     </div>
     <div class="state" id="state"><span class="dot"></span><span id="stateTxt">Memeriksa status…</span></div>
     <div class="ip"><code>alvelionssmp.my.id:26714</code><button class="btn" id="copyBtn"><i class="fa-regular fa-copy"></i> Salin</button></div>
-    <p class="note" id="sNote">Status dibaca langsung dari server lewat iceFetch.</p>
+    <p class="note" id="sNote">Status dibaca melalui pemeriksa NetherNet dengan layanan cadangan.</p>
   </div>
 </div></section>
 
@@ -127,7 +127,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
-<script src="js/bedrock-status.js?v=icefetch-1"></script>
+<script src="js/bedrock-status.js?v=nethernet-fallback-2"></script>
 <script>
 const $=id=>document.getElementById(id), ADDR="alvelionssmp.my.id:26714";
 function setT(t,save){const r=document.documentElement,b=$("themeBtn");r.setAttribute("data-theme",t);b.innerHTML='<i class="fa-solid fa-'+(t==="dark"?"sun":"moon")+'"></i>';b.setAttribute("aria-label",t==="dark"?"Ganti ke tema siang":"Ganti ke tema malam");if(save)try{localStorage.setItem("alvelions-theme-override-v5",JSON.stringify({theme:t,until:Date.now()+12*36e5}))}catch(e){}}
@@ -193,8 +193,18 @@ document.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>openDlg(...INF
       document.querySelectorAll("#bars i").forEach((b,i)=>b.classList.toggle("on",i<lit));
       $("sNote").textContent="Respons pengecek "+ms+" ms. Ini bukan ping dalam game.";
     }else if(v==="offline"){st.className="state bad";tx.textContent="Offline";$("sPlayers").textContent="0"}
+    else if(v==="online"&&d.freshness==="stale"){
+      st.className="state";tx.textContent="Terakhir terdeteksi online";
+      const p=d.players||{};$("sPlayers").textContent=Number.isFinite(p.online)?(p.max?p.online+"/"+p.max:p.online):"--";
+      if(d.name)$("sName").textContent=d.name;
+      $("sNote").textContent="Pemeriksaan terbaru gagal. Data terakhir: "+new Date(d.checkedAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB. "+(d.lastCheckError||"");
+    }
     else{tx.textContent="Status belum dapat dipastikan";$("sNote").textContent="Server tetap bisa dicoba lewat tombol di atas."}
-  }catch(e){tx.textContent="Gagal memeriksa status";$("sNote").textContent="Pemeriksaan gagal, bukan berarti server offline."}
+  }catch(e){
+    tx.textContent="Status checker tidak merespons";
+    const reason=AlvelionsBedrockStatus.getLastError();
+    $("sNote").textContent=reason||"Pemeriksaan gagal. Ini tidak otomatis berarti server Minecraft offline.";
+  }
 })();
 
 /* Store dari tabel products (teks lewat textContent, aman dari injeksi) */
