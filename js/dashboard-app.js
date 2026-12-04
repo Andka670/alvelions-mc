@@ -37,10 +37,21 @@ $("tExp").onclick=async()=>{if(!lastG.length)return toast("Tidak ada transaksi u
 const ADDR="alvelionssmp.my.id:26714";
 $("cp").onclick=()=>navigator.clipboard.writeText(ADDR).then(()=>toast("IP server disalin"));
 $("jn").onclick=()=>{navigator.clipboard.writeText(ADDR).catch(()=>{});location.href="minecraft://?addExternalServer=ALVELIONS SMP|"+ADDR};
-(async()=>{try{const d=await AlvelionsBedrockStatus.check(),on=AlvelionsBedrockStatus.isCurrent(d)&&d.verdict==="online";
- $("sSt").className="state "+(on?"ok":""),$("sTx").textContent=on?"Online":"Status belum dapat dipastikan";
- if(on){const p=d.players||{};$("sPl").textContent=Number.isFinite(p.online)?(p.max?p.online+"/"+p.max:p.online):"--";$("sVr").textContent=d.version||"--"}}
- catch(e){$("sTx").textContent="Gagal memeriksa status"}})();
+(async()=>{try{
+ const d=await AlvelionsBedrockStatus.check(),on=AlvelionsBedrockStatus.isCurrent(d)&&d.verdict==="online";
+ const stale=d.verdict==="online"&&d.freshness==="stale";
+ $("sSt").className="state "+(on?"ok":"");
+ $("sTx").textContent=on?"Online":stale?"Terakhir terdeteksi online":"Status belum dapat dipastikan";
+ if(on||stale){
+  const p=d.players||{};
+  $("sPl").textContent=Number.isFinite(p.online)?(p.max?p.online+"/"+p.max:p.online):"--";
+  $("sVr").textContent=d.version||"--";
+  if(stale)$("sTx").title="Pemeriksaan terbaru gagal: "+(d.lastCheckError||"");
+ }
+}catch(e){
+ $("sTx").textContent="Status checker tidak merespons";
+ $("sTx").title=AlvelionsBedrockStatus.getLastError()||"Pemeriksaan gagal; server belum tentu offline.";
+}})();
 /* pengumuman */
 (async()=>{const b=$("newsL"),{data,error}=await sb.from("announcements").select("title,content,created_at").order("created_at",{ascending:false}).limit(8);b.textContent="";
  if(error||!data||!data.length){b.append(el("div","empty-s",error?"Pengumuman gagal dimuat.":"Belum ada pengumuman."));return}
