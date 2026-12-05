@@ -17,3 +17,12 @@ kbd{padding:1px 6px;border:1px solid var(--line2);border-radius:6px;font:700 .7r
 @media(max-width:1100px){.three{grid-template-columns:1fr}}@media(max-width:600px){.stp{flex-direction:column}#palB kbd{display:none}}
 /* atribut hidden harus menang atas display:flex/inline-flex dari .side a dan .btn */
 [hidden]{display:none!important}
+/* nominal uang: blur + mata per nominal */
+.mwrap{display:inline-flex;align-items:center;gap:6px}
+.money{display:inline-block;transition:filter .15s}
+.money:not(.show),.money-chart:not(.show) canvas,#pP:not(.show){filter:blur(6px);user-select:none;-webkit-user-select:none}
+.meye{position:static;transform:none;width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--mute);cursor:pointer;padding:2px 4px;font-size:.9rem;line-height:1;opacity:.85;border-radius:6px;flex:none}
+.meye:hover,.meye:focus-visible{color:var(--gold);opacity:1}
+.kpi .meye{font-size:1.05rem}
+.money-chart{position:relative}.meye.meye-c{position:absolute;top:4px;right:4px;z-index:2;font-size:.95rem}
+.click td:first-child{cursor:pointer}
