@@ -35,7 +35,7 @@ $("oAll").onchange=e=>document.querySelectorAll("#ordB input[type=checkbox]").fo
 const du=el("dialog","wide");document.body.append(du);
 window.admUser=u=>{const mine=D.G.filter(g=>g.user===u.username),done=mine.filter(isRev),last=mine[0];du.textContent="";
  du.append(el("h3","",u.username||"-"));const kv=(k,v)=>{const r=el("div","kv");r.append(el("span","",k),el("b","",v));du.append(r)};
- kv("Role",u.role||"user");kv("Bergabung",u.created_at?fdate(u.created_at).slice(0,10):"-");kv("Total pesanan",mine.length);kv("Total belanja (selesai + hangus)",rp(sumT(done)));kv("Pesanan terakhir",last?fdate(last.created):"-");kv("Gamertag",last&&last.gt||"-");kv("Nomor HP",last&&last.phone||"-");
+ kv("Role",u.role||"user");if(u.email)kv("Email",u.email);kv("Bergabung",u.created_at?fdate(u.created_at).slice(0,10):"-");kv("Total pesanan",mine.length);kv("Total belanja (selesai + hangus)",rp(sumT(done)));kv("Pesanan terakhir",last?fdate(last.created):"-");kv("Gamertag",last&&last.gt||"-");kv("Nomor HP",last&&last.phone||"-");
  mine.slice(0,5).forEach(g=>{const r=el("div","li"),l=el("div");l.append(el("span","mono",g.inv.replace("INV-","#")),el("span","mut",fdate(g.created)+" · "+rp(g.total)));r.append(l,bdg(g.status));du.append(r)});
  const a=el("div","act");
  if(last&&last.phone){const w=el("a","btn btn-gold sm","WhatsApp");w.href="https://wa.me/"+wa(last.phone);w.target="_blank";w.rel="noopener";a.append(w)}
