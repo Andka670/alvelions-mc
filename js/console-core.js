@@ -22,7 +22,7 @@ function group(rows,pn){const m=new Map();
   g.rows.push(o);g.total+=Number(o.total_price)||0;g.items.push({name:pn[String(o.product_id)]||"Produk dihapus",qty:Number(o.quantity)||1,sub:Number(o.total_price)||0})});
  return[...m.values()].map(g=>{const s=[...new Set(g.rows.map(r=>r.status))];g.status=s.length===1?s[0]:(s.includes("pending")?"pending":s[0]);return g})}
 const CH={},CA={};
-function drawChart(id,type,labels,data,label){CA[id]=[type,labels,data,label];const c=$(id);if(!c||typeof Chart==="undefined")return;if(CH[id])CH[id].destroy();
+function drawChart(id,type,labels,data,label){CA[id]=[type,labels,data,label];const c=$(id);if(!c||typeof Chart==="undefined")return;if(window.moneyChartEye)moneyChartEye(c);if(CH[id])CH[id].destroy();
  const cs=getComputedStyle(document.documentElement),g=cs.getPropertyValue("--gold").trim(),m=cs.getPropertyValue("--mute").trim(),ln=cs.getPropertyValue("--line").trim();
  CH[id]=new Chart(c,{type,data:{labels,datasets:[{label,data,borderColor:g,backgroundColor:type==="bar"?g:"rgba(255,216,77,.16)",fill:type==="line",tension:.35,borderRadius:6}]},
   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>" "+rp(x.parsed.y)}}},scales:{x:{ticks:{color:m},grid:{display:false}},y:{beginAtZero:true,ticks:{color:m,callback:v=>v>=1e6?v/1e6+"jt":v>=1e3?v/1e3+"rb":v},grid:{color:ln}}}}})}
@@ -36,3 +36,37 @@ function initNav(show){const links=[...document.querySelectorAll(".side a[data-p
  $("menuB").onclick=()=>{$("side").classList.add("open");$("scrim").classList.add("on")};$("scrim").onclick=close}
 setT(document.documentElement.getAttribute("data-theme"),false);
 $("themeBtn").onclick=()=>setT(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark",true);
+
+/* Nominal uang di-blur; tiap nominal punya tombol mata sendiri. Semua teks "Rp..." dibungkus otomatis. */
+(function(){
+ let ALL=false;const RX=/Rp\s?-?\d[\d.,]*|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,SKIP=new Set(["SCRIPT","STYLE","CANVAS","TEXTAREA","INPUT","SELECT","OPTION"]),REV=new Set();
+ const keyOf=sp=>{const c=sp.closest(".kpi,tr,.li,.kv,.news,.pi")||sp.parentElement;return (c?c.textContent:"")+"|"+sp.textContent};
+ function paint(b,on){b.innerHTML='<i class="fa-regular fa-eye'+(on?"-slash":"")+'"></i>';const t=on?"Sembunyikan nominal":"Tampilkan nominal";b.setAttribute("aria-label",t);b.title=t;b.setAttribute("aria-pressed",String(on))}
+ function eye(on,fn,cls){const b=document.createElement("button");b.type="button";b.className="meye"+(cls?" "+cls:"");paint(b,on);
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();paint(b,fn())};return b}
+ function wrap(t){const p=t.parentNode;if(!p||p.nodeType!==1||SKIP.has(p.nodeName)||p.closest(".money"))return;
+  const s=t.nodeValue;RX.lastIndex=0;if(!RX.test(s))return;RX.lastIndex=0;
+  const f=document.createDocumentFragment(),made=[];let i=0,m;
+  while((m=RX.exec(s))){if(m.index>i)f.append(s.slice(i,m.index));const w=document.createElement("span"),sp=document.createElement("span");w.className="mwrap";sp.className="money";sp.textContent=m[0];w.append(sp);f.append(w);made.push([w,sp]);i=m.index+m[0].length}
+  if(i<s.length)f.append(s.slice(i));p.replaceChild(f,t);
+  made.forEach(([w,sp])=>{const k=keyOf(sp);if(ALL||REV.has(k))sp.classList.add("show");
+   w.append(eye(sp.classList.contains("show"),()=>{const o=sp.classList.toggle("show");o?REV.add(k):REV.delete(k);return o}))})}
+ function scan(n){if(n.nodeType===3)return wrap(n);if(n.nodeType!==1||SKIP.has(n.nodeName))return;
+  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(wrap)}
+ /* grafik pendapatan: satu mata di pojok kanan atas */
+ window.moneyChartEye=c=>{const h=c.parentElement;if(!h||h.querySelector(":scope>.meye"))return;const k="chart:"+c.id;h.classList.add("money-chart");if(ALL||REV.has(k))h.classList.add("show");
+  h.append(eye(h.classList.contains("show"),()=>{const o=h.classList.toggle("show");o?REV.add(k):REV.delete(k);return o},"meye-c"))};
+ /* input harga produk (dialog tambah/edit) */
+ const pp=$("pP"),pl=pp&&pp.previousElementSibling;if(pl)pl.append(" ",eye(false,()=>pp.classList.toggle("show")));
+ /* tombol mata master (panel admin): buka / tutup semua blur sekaligus */
+ const ea=$("eyeAll");
+ function paintAll(on){if(!ea)return;ea.innerHTML='<i class="fa-regular fa-eye'+(on?"-slash":"")+'"></i>';const t=on?"Sembunyikan semua nominal":"Tampilkan semua nominal";ea.setAttribute("aria-label",t);ea.title=t;ea.setAttribute("aria-pressed",String(on))}
+ function setAll(on){ALL=on;if(!on)REV.clear();
+  document.querySelectorAll(".mwrap").forEach(w=>{const sp=w.querySelector(".money"),b=w.querySelector(".meye");if(!sp||!b)return;sp.classList.toggle("show",on);paint(b,on)});
+  document.querySelectorAll(".money-chart").forEach(h=>{h.classList.toggle("show",on);const b=h.querySelector(":scope>.meye");if(b)paint(b,on)});
+  if(pp){pp.classList.toggle("show",on);const b=pl&&pl.querySelector(".meye");if(b)paint(b,on)}
+  paintAll(on)}
+ if(ea){paintAll(false);ea.onclick=()=>setAll(!ALL)}
+ scan(document.body);
+ new MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(scan);if(m.type==="characterData")wrap(m.target)})).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
