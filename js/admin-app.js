@@ -7,6 +7,7 @@ try{const {data:{session}}=await sb.auth.getSession();if(!session){location.repl
 const jk=d=>new Date(d).toLocaleDateString("sv-SE",{timeZone:"Asia/Jakarta"});
 const empty=(tb,n,t)=>{const tr=el("tr"),td=el("td","empty-s",t);td.colSpan=n;tr.append(td);tb.append(tr)};
 const td=(tr,...n)=>{const c=el("td");c.append(...n);tr.append(c);return c};
+const MN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],mlabel=m=>MN[Number(m.slice(5,7))-1]+" "+m.slice(0,4),gm=g=>jk(g.created).slice(0,7);
 async function load(){
  const [o,p,u,n]=await Promise.all([sb.from("orders").select("*").order("created_at",{ascending:false}),sb.from("products").select("*"),sb.from("users_profile").select("*"),sb.from("announcements").select("*").order("created_at",{ascending:false})]);
  if(o.error)toast("Gagal memuat pesanan: "+o.error.message,1);
@@ -15,7 +16,7 @@ function renderAll(){document.dispatchEvent(new CustomEvent("admin:data",{detail
 /* ---- ringkasan ---- */
 async function setStatus(g,s){const {error}=await sb.from("orders").update({status:s}).in("id",g.rows.map(r=>r.id));if(error)return toast("Gagal mengubah status: "+error.message,1);toast("Status diperbarui: "+ST[s]+(s==="none"&&permItems(g).length?". Rank permanen hangus, klik Detail lalu Hubungi pembeli.":s==="done"&&permItems(g).length?". Kirim rules rank permanen: klik Detail lalu Hubungi pembeli.":""));load()}
 function rHome(){const done=G.filter(isRev),pend=G.filter(g=>g.status==="pending"),td0=jk(Date.now());
- kpi($("kpis"),[["fa-hourglass-half","Menunggu verifikasi",pend.length,"warn"],["fa-sack-dollar","Pendapatan hari ini",rp(sumT(done.filter(g=>fdate(g.created).startsWith(td0)))),""],["fa-chart-line","Total pendapatan",rp(sumT(done)),""],["fa-receipt","Total pesanan",G.length,""],["fa-box","Produk",P.length,""],["fa-users","Pengguna",U.length,""]]);
+ kpi($("kpis"),[["fa-hourglass-half","Menunggu verifikasi",pend.length,"warn"],["fa-sack-dollar","Pendapatan hari ini",rp(sumT(done.filter(g=>fdate(g.created).startsWith(td0)))),""],["fa-calendar-days","Pendapatan bulan ini",rp(sumT(done.filter(g=>gm(g)===td0.slice(0,7)))),""],["fa-chart-line","Total pendapatan",rp(sumT(done)),""],["fa-receipt","Total pesanan",G.length,""],["fa-box","Produk",P.length,""],["fa-users","Pengguna",U.length,""]]);
  const days=[];for(let i=13;i>=0;i--)days.push(jk(Date.now()-i*864e5));
  drawChart("chRev","bar",days.map(d=>d.slice(5)),days.map(d=>sumT(done.filter(g=>fdate(g.created).startsWith(d)))),"Pendapatan");
  const b=$("pendL");b.textContent="";
@@ -60,16 +61,28 @@ $("pS").onclick=async()=>{const n=$("pN").value.trim(),pr=Number($("pP").value);
  const {error}=editId?await sb.from("products").update(row).eq("id",editId):await sb.from("products").insert([row]);
  if(error){$("pM").textContent="Gagal menyimpan: "+error.message;return}$("dProd").close();toast("Produk disimpan");load()};
 /* ---- pendapatan ---- */
-function rInc(){const r=$("ir").value,lim=r==="all"?0:Date.now()-Number(r)*864e5,since=lim?jk(lim):"";
- const done=G.filter(g=>isRev(g)&&(!since||fdate(g.created).slice(0,10)>=since));
+function fillMonths(all){const cur=jk(Date.now()).slice(0,7),ms=[...new Set([cur,...all.map(gm)])].sort().reverse(),key=ms.join(),sel=$("im");
+ if(fillMonths.k===key)return;fillMonths.k=key;const v=sel.value;sel.textContent="";const o0=el("option","","Tanpa filter bulan");o0.value="";sel.append(o0);
+ ms.forEach(m=>{const o=el("option","",mlabel(m));o.value=m;sel.append(o)});sel.value=ms.includes(v)?v:""}
+function rInc(){const all=G.filter(isRev);fillMonths(all);
+ const r=$("ir").value,mo=$("im").value,lim=r==="all"?0:Date.now()-Number(r)*864e5,since=lim?jk(lim):"";
+ $("ir").disabled=!!mo;
+ const done=mo?all.filter(g=>gm(g)===mo):all.filter(g=>!since||fdate(g.created).slice(0,10)>=since);
  const by={};done.forEach(g=>g.items.forEach(i=>{const x=by[i.name]||(by[i.name]={qty:0,tot:0});x.qty+=i.qty;x.tot+=i.sub}));
- kpi($("ik"),[["fa-sack-dollar","Pendapatan",rp(sumT(done)),""],["fa-receipt","Transaksi dihitung",done.length,""],["fa-scale-balanced","Rata-rata per transaksi",rp(done.length?sumT(done)/done.length:0),""]]);
- const n=r==="all"?30:Math.min(Number(r),90),days=[];for(let i=n-1;i>=0;i--)days.push(jk(Date.now()-i*864e5));
- drawChart("chInc","line",days.map(d=>d.slice(5)),days.map(d=>sumT(done.filter(g=>fdate(g.created).startsWith(d)))),"Pendapatan");
+ kpi($("ik"),[["fa-sack-dollar",mo?"Pendapatan "+mlabel(mo):"Pendapatan",rp(sumT(done)),""],["fa-receipt","Transaksi dihitung",done.length,""],["fa-scale-balanced","Rata-rata per transaksi",rp(done.length?sumT(done)/done.length:0),""]]);
+ let days=[],hit;
+ if(mo){const n=new Date(Number(mo.slice(0,4)),Number(mo.slice(5,7)),0).getDate();for(let i=1;i<=n;i++)days.push(mo+"-"+String(i).padStart(2,"0"));hit=(g,d)=>jk(g.created)===d}
+ else{const n=r==="all"?30:Math.min(Number(r),90);for(let i=n-1;i>=0;i--)days.push(jk(Date.now()-i*864e5));hit=(g,d)=>fdate(g.created).startsWith(d)}
+ drawChart("chInc","line",days.map(d=>d.slice(5)),days.map(d=>sumT(done.filter(g=>hit(g,d)))),"Pendapatan");
+ /* ringkasan per bulan (semua bulan) */
+ const mb=$("monB");mb.textContent="";const mm={};all.forEach(g=>{const k=gm(g),x=mm[k]||(mm[k]={n:0,t:0});x.n++;x.t+=g.total});
+ const mk=Object.keys(mm).sort().reverse();
+ if(!mk.length)empty(mb,3,"Belum ada transaksi.");
+ mk.forEach(k=>{const tr=el("tr","click"),a=td(tr,el("b","",mlabel(k)));td(tr,String(mm[k].n));td(tr,rp(mm[k].t));if(k===mo)tr.style.background="var(--icbg)";tr.onclick=()=>{$("im").value=k===$("im").value?"":k;rInc()};mb.append(tr)});
  const b=$("incB");b.textContent="";const k=Object.keys(by).sort((a,c)=>by[c].tot-by[a].tot);
  if(!k.length)return empty(b,3,"Belum ada transaksi pada periode ini.");
  k.forEach(x=>{const tr=el("tr");td(tr,el("b","",x));td(tr,String(by[x].qty));td(tr,rp(by[x].tot));b.append(tr)})}
-$("ir").onchange=rInc;
+$("ir").onchange=$("im").onchange=rInc;
 /* ---- pengguna ---- */
 let resetId=null,delId=null,delName="";
 function rUsers(){const q=$("uq").value.trim().toLowerCase(),b=$("userB");b.textContent="";
